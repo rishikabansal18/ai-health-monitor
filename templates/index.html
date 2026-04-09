@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Health Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: linear-gradient(to right, #0f172a, #1e293b);
+            color: white;
+        }
+
+        .container { display: flex; }
+
+        .sidebar {
+            width: 220px;
+            background: #111827;
+            padding: 20px;
+            height: 100vh;
+        }
+
+        .sidebar p { cursor: pointer; margin: 10px 0; }
+        .sidebar p:hover { color: cyan; }
+
+        .main { flex: 1; padding: 20px; }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px cyan;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            background: gold;
+            cursor: pointer;
+        }
+
+        canvas {
+            background: #1e293b;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="sidebar">
+    <h2>🧠 AI RAN</h2>
+    <p onclick="show('dashboard')">Dashboard</p>
+    <p onclick="show('analytics')">Analytics</p>
+    <p onclick="show('alerts')">Alerts</p>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+    <h1>🏥 AI Health Monitor</h1>
+    <div class="card">
+        <input id="heart" placeholder="Heart Rate">
+        <input id="spo2" placeholder="SpO2">
+        <input id="temp" placeholder="Temp">
+        <br>
+        <button onclick="predict()">Run Prediction</button>
+        <h3 id="result"></h3>
+    </div>
+</div>
+
+<!-- ANALYTICS -->
+<div id="analytics" style="display:none;">
+    <h1>📈 Live Analytics</h1>
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- ALERTS -->
+<div id="alerts" style="display:none;">
+    <h1>🚨 Alerts</h1>
+    <p id="alertBox">No alerts</p>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let activePage = "dashboard";
+
+// 🔹 PAGE SWITCH
+function show(id){
+    activePage = id;
+
+    document.getElementById("dashboard").style.display="none";
+    document.getElementById("analytics").style.display="none";
+    document.getElementById("alerts").style.display="none";
+
+    document.getElementById(id).style.display="block";
+}
+
+// 🔹 CHART INIT
+let chart = new Chart(document.getElementById("chart"), {
+    type: 'bar',
+    data: {
+        labels: [],
+        datasets: [
+            {label: "Heart", data: [], backgroundColor: []},
+            {label: "SpO2", data: [], backgroundColor: []},
+            {label: "Temp", data: [], backgroundColor: []}
+        ]
+    },
+    options: {
+        animation: { duration: 500 },
+        scales: { y: { beginAtZero: true } }
+    }
+});
+
+// 🔹 PREDICT
+async function predict(){
+    const heart = document.getElementById("heart").value;
+    const spo2 = document.getElementById("spo2").value;
+    const temp = document.getElementById("temp").value;
+
+    const res = await fetch("/predict", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({heart,spo2,temp})
+    });
+
+    const data = await res.json();
+
+    if(data.error){
+        document.getElementById("result").innerHTML = "Error: " + data.error;
+        return;
+    }
+
+    document.getElementById("result").innerHTML =
+        `${data.prediction} (${data.confidence}%)`;
+
+    if(data.prediction.includes("Anomaly")){
+        document.getElementById("alertBox").innerText = "🚨 ALERT: Anomaly detected!";
+    }
+}
+
+// 🔥 LIVE STREAM (ONLY WHEN ANALYTICS OPEN)
+async function liveStream(){
+    if(activePage !== "analytics") return;
+
+    const res = await fetch("/stream");
+    const d = await res.json();
+
+    if(!d.heart) return;
+
+    chart.data.labels.push(d.time);
+
+    chart.data.datasets[0].data.push(d.heart);
+    chart.data.datasets[1].data.push(d.spo2);
+    chart.data.datasets[2].data.push(d.temp);
+
+    const color = d.result.includes("Anomaly") ? "red" : "cyan";
+
+    chart.data.datasets.forEach(ds => ds.backgroundColor.push(color));
+
+    if(chart.data.labels.length > 10){
+        chart.data.labels.shift();
+        chart.data.datasets.forEach(ds => {
+            ds.data.shift();
+            ds.backgroundColor.shift();
+        });
+    }
+
+    chart.update();
+}
+
+// 🔁 CONTROLLED INTERVAL
+setInterval(liveStream, 2000);
+
+</script>
+
+</body>
+</html>

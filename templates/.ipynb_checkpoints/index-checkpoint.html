@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Healthcare Dashboard</title>
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+        }
+        .card {
+            background: #1e293b;
+            margin: 20px;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .critical { color: red; }
+        .normal { color: lightgreen; }
+    </style>
+</head>
+<body>
+
+<h1>🏥 AI-Driven RAN Healthcare System</h1>
+
+<div class="card">
+    <h2>🩺 Patient Data</h2>
+    <p>Heart Rate: {{heart}}</p>
+    <p>SpO2: {{spo2}}</p>
+    <p class="{{'critical' if condition=='CRITICAL' else 'normal'}}">
+        Status: {{condition}}
+    </p>
+</div>
+
+<div class="card">
+    <h2>📡 Network</h2>
+    <p>Delay: {{delay}}</p>
+</div>
+
+<div class="card">
+    <h2>🤖 AI Decision</h2>
+    <p>{{action}}</p>
+</div>
+
+</body>
+</html>
